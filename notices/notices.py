@@ -224,6 +224,7 @@ APPS = {
     "rigid-sim": ("vexelray-sim-rigid", SIMS, False, ""),
     "maistro": ("vexelray-maistro", EVERY_APP + ["jdk-xml"], False, ""),
     "inspector": ("vexelray-inspector", EVERY_APP[:3] + ["cinzel"] + EVERY_APP[3:] + ["jdk-xml"], False, ""),
+    "vexelray-scheduler-app": ("vexelray-scheduler", EVERY_APP, False, ""),
 }
 
 # Every app records its windows to video (the title bar's camera), through ffmpeg-wrapper-record's encoder, which its

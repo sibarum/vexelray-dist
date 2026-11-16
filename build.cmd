@@ -5,7 +5,7 @@ rem Logs land in logs\. Stops at the first library that fails; an application th
 rem Arguments, if any, are the applications to build instead of all of them, by checkout name (local-apps.ps1 passes
 rem them): build.cmd mainframe Pix. The libraries are built either way.
 setlocal
-set "APPS=mainframe text-editor-vexel-demo Pix vexplore calculator-vexel-demo vexelray-maistro vexelray-inspector"
+set "APPS=mainframe text-editor-vexel-demo Pix vexplore calculator-vexel-demo vexelray-maistro vexelray-inspector vexelray-scheduler"
 if not "%~1"=="" set "APPS=%*"
 set "ROOT=%~dp0.."
 set "LOGS=%~dp0logs"
