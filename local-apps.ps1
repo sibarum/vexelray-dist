@@ -74,6 +74,10 @@ if (-not $SkipBuild) {
 $missing = @($chosen | Where-Object { -not (Test-Path $_.Exe) })
 if ($missing) { throw "Not built: $(($missing | ForEach-Object { $_.Exe }) -join ', ')" }
 if (-not $chosen) { throw 'Nothing left to install.' }
+# A decoder worker beside an application must be of the codec it was built with (decoder-worker.ps1).
+. (Join-Path $dist 'decoder-worker.ps1')
+$stale = Test-DecoderWorker @($chosen | ForEach-Object { [pscustomobject]@{ Repo = Split-Path $_.Config -Parent; App = $_.App } })
+if ($stale) { throw "A stale decoder worker:`n  $($stale -join "`n  ")" }
 
 # ---- 2. start ----------------------------------------------------------------------------
 Write-Host "== start: each exe must still be running after $Seconds s"

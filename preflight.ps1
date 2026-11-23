@@ -168,6 +168,11 @@ if (-not $SkipBuild) {
     & cmd /c "call `"$dist\build.cmd`"" | ForEach-Object { Write-Host $_; if ($_ -match 'FAILED') { $failed = $true } }
     if ($LASTEXITCODE -ne 0 -or $failed) { Fail 'the build; see logs\' }
 }
+# A decoder worker beside an application must be of the codec it was built with (decoder-worker.ps1), with or
+# without -SkipBuild.
+. (Join-Path $dist 'decoder-worker.ps1')
+$stale = Test-DecoderWorker $apps
+if ($stale) { $stale | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }; Fail 'a stale decoder worker' }
 
 Step 'start'
 $dead = @()

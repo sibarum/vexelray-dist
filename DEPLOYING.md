@@ -89,7 +89,10 @@ and `link.exe` is Git's). It uploads, commits and pushes nothing, so it is safe 
 It stops at the first step that fails. Logs are in `logs\`.
 
 1. **build**: `build.cmd` clean-installs the libraries in dependency order (`vexelray-build`, the plugin that
-   stamps every build, first) with their tests, then tests each app and builds its release native image.
+   stamps every build, first) with their tests, then tests each app and builds its release native image. Right
+   after `vexelray-codec` it builds the codec's decoder worker, `vexelray-decoder.exe`, as a native image
+   ([below](#the-decoder-worker)). A worker older than the codec stops the preflight here, with or without
+   `-SkipBuild`.
 2. **start**: starts each app's exe and fails if it is not still running after 8 seconds (`-Seconds` to change).
    The tests run on the JVM, so this is what catches a native image that cannot start, such as one missing a
    resource it never registered in its `reachability-metadata.json` (Vex 0.1.0's own fonts).
@@ -365,6 +368,41 @@ one app, rebuild only it and run with `-SkipBuild`. To release afterwards, follo
 3. Add its card to the landing page, `../sibarum.github.io/index.html`, by hand, with its icon and screenshot in
    that repo's `img/`, and to the framework docs' home page, `vexelray-framework/docs/index.md`.
 4. Release as above.
+
+## The decoder worker
+
+An app that decodes pictures or video with `vexelray-codec` (Rasterware) does it in a separate process, the codec's
+decoder worker, so a decoder that crashes costs one file rather than the app (`vexelray-codec/docs/decoder-worker.md`).
+On Windows the worker is `vexelray-decoder.exe`, a native image that ships beside the app's own exe. The app's native
+build copies it from Maven, where it is the `exe` (classifier `windows-x86_64`) of `dev.vexelray.codec:vexelray-codec-worker`.
+Such an app lists it among its `windows` binaries:
+`{ "name": "vexelray-decoder", "source": "pix-gui/target/vexelray-decoder.exe" }`.
+
+The codec's own `mvn clean install` builds only the worker's jar. Its native image is a separate step, which
+`build.cmd` runs right after `vexelray-codec`, under the MSVC environment it has already set up. Its log is
+`logs\vexelray-decoder.log`, and a failure stops the build as any library's does. By hand, from a developer prompt or
+inside `native-build.cmd`:
+
+```
+cd vexelray-codec
+mvn -B -Pnative install -DskipTests -pl vexelray-codec-worker
+```
+
+Without that step, `~/.m2` keeps the worker of an older build. The next app build would ship it beside an app built
+against the new codec, and the two speak the protocol each was built with. `decoder-worker.ps1` checks for that
+wherever an app is about to ship: `local-apps.ps1` before it starts the apps, and `preflight.ps1` after its build step,
+`-SkipBuild` included. For each app with a `vexelray-decoder.exe` among its binaries, the check fails in two cases:
+
+- The copy in the app's `target\` matches no worker exe in `~/.m2`. The worker was built again after the app; rebuild
+  the app. A native image is not byte-for-byte reproducible, so this also fails when the rebuild was of the same
+  code. `build.cmd` builds the apps after the worker, so that only happens after rebuilding the libraries without
+  the app.
+- That worker is older than a `vexelray-codec` jar of the same version. The codec was installed again without its
+  worker; run `build.cmd`, or the step above and then the app's native build.
+
+Linux has no worker yet. Its native image is not built, and on Linux a feed's memory cannot yet be handed to another
+process. `build.sh` builds nothing for it, and Rasterware's `linux` section ships no worker. When Linux gets one,
+`build.sh` will need the same step after `vexelray-codec`, and the check will need to cover the `linux` binaries.
 
 ## Source releases (tags on every repository)
 

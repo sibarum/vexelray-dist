@@ -2,6 +2,10 @@
 rem Clean-installs the VexelRay stack in dependency order, then tests every application and builds its
 rem release native image. Run from anywhere; the sibling checkouts must sit beside this folder.
 rem Logs land in logs\. Stops at the first library that fails; an application that fails is reported and skipped.
+rem After vexelray-codec comes its decoder worker's native image, vexelray-decoder.exe, installed to Maven as the
+rem vexelray-codec-worker exe that an application's native build copies beside itself (Rasterware). The codec's own
+rem clean install builds only the worker's jar, so without this step an application would ship an older build's worker.
+rem decoder-worker.ps1 checks that it does not (local-apps.ps1 and preflight.ps1 run it).
 rem Arguments, if any, are the applications to build instead of all of them, by checkout name (local-apps.ps1 passes
 rem them): build.cmd mainframe Pix. The libraries are built either way.
 setlocal
@@ -21,6 +25,11 @@ for %%r in (vexelray-build intrabuf vexelray-fields atchung supirvast dxgi-bridg
   pushd "%ROOT%\%%r"
   call mvn -B clean install > "%LOGS%\%%r.log" 2>&1
   if errorlevel 1 ( echo [%%r] FAILED, see logs\%%r.log & popd & goto :failed )
+  if "%%r"=="vexelray-codec" (
+    echo [vexelray-decoder] native image
+    call mvn -B -Pnative install -DskipTests -pl vexelray-codec-worker > "%LOGS%\vexelray-decoder.log" 2>&1
+    if errorlevel 1 ( echo [vexelray-decoder] FAILED, see logs\vexelray-decoder.log & popd & goto :failed )
+  )
   popd
 )
 rem Of pontif-framework, only what the text editor needs: pontif-tooling and pontif-compiler, and what they need from
