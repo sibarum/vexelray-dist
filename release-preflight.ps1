@@ -72,7 +72,11 @@ function Status {
 $suite = Get-Content (Join-Path $dist 'installer-suite.json') -Raw | ConvertFrom-Json
 $apps = foreach ($m in $suite.members) {
     $config = [IO.Path]::GetFullPath((Join-Path $dist $m.config))
-    [pscustomobject]@{ Config = $config; Repo = Split-Path $config -Parent }
+    $dir = Split-Path $config -Parent
+    # An app may live in a folder of a larger repository (vexelray-sim-physics/vexelray-sim-physics-demo), so the
+    # repository it is released with is the checkout that holds it, not its own folder.
+    $top = (GitIn $dir rev-parse --show-toplevel) -join ''
+    [pscustomobject]@{ Config = $config; Repo = $dir; Name = Split-Path $top -Leaf }
 }
 
 # ---- 1. sources ------------------------------------------------------------------------
@@ -106,7 +110,7 @@ if ($released.Count -gt 0) {
 }
 $synced = $false
 foreach ($a in $apps) {
-    $r = $repos | Where-Object { $_.Repo -eq (Split-Path $a.Repo -Leaf) } | Select-Object -First 1
+    $r = $repos | Where-Object { $_.Repo -eq $a.Name } | Select-Object -First 1
     if (-not $r) { Fail "$($a.Repo) is in the suite but not in release.ps1's list" }
     $text = [IO.File]::ReadAllText($a.Config)
     $rx = [regex]'("version"\s*:\s*")([^"]*)(")'

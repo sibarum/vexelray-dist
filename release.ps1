@@ -43,7 +43,7 @@ $Logs  = Join-Path $Here 'logs'
 $Repos = ('vexelray-build intrabuf vexelray-fields atchung supirvast dxgi-bridge kronometer tactroller vexelray imagelib-wrapper ' +
           'vexelray-gui vexelray-framework ffmpeg-wrapper vexelray-codec vex-suite-common cott-engine cardinal ' +
           'concordance-indexer vexelray-sim-physics vexelray-installer mainframe pontif-framework text-editor-vexel-demo ' +
-          'Pix vexplore calculator-vexel-demo vexelray-maistro vexelray-inspector') -split ' '
+          'Pix vexplore calculator-vexel-demo vexelray-maistro vexelray-inspector vexelray-scheduler') -split ' '
 # A repository released only in part: just these modules and what they need (-pl ... -am), as build.cmd and build.sh
 # build it. Its root pom is rewritten whole, every other pom only in its <parent>, so the modules left out keep naming
 # what they name (pontif's GUI, net and GPU modules name dasum, elektroq and vastir snapshots outside this list).
