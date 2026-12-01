@@ -196,8 +196,8 @@ C = {
         ["org.jetbrains.java.decompiler"]),
 }
 
-EVERY_APP = ["graalvm", "truffle", "noto", "nfd", "spirv-grammar"]
-SIMS = EVERY_APP + ["spirv-tools", "spirv-cross"]
+EVERY_APP = ["graalvm", "truffle", "noto", "nfd", "spirv-grammar", "noto-styles"]
+SIMS = EVERY_APP + ["spirv-tools", "spirv-cross", "jdk-xml"]
 
 # id: (checkout holding installer.json, components, has imagelib, a note for files installed beside the exe)
 APPS = {
@@ -209,7 +209,7 @@ APPS = {
                  "miniaudio (https://miniaud.io, by David Reid) built in, which Vexplore does not use; it is offered "
                  "as public domain or under MIT No Attribution, and asks for no notice."),
     "text-editor": ("text-editor-vexel-demo",
-                    EVERY_APP + ["noto-styles", "jdk-xml", "tm4e", "vscode-grammars", "joni", "jcodings", "gson",
+                    EVERY_APP + ["jdk-xml", "tm4e", "vscode-grammars", "joni", "jcodings", "gson",
                                  "snakeyaml", "javaparser", "jacquard-24"], False, ""),
     "pix": ("Pix", EVERY_APP[:3] + ["press-start-2p"] + EVERY_APP[3:] + ["jdk-xml"], True,
             "The ffmpeg folder next to {name} holds FFmpeg's libraries, which {name} uses to show a frame of a video and "
@@ -223,7 +223,7 @@ APPS = {
     "physics-sim": ("vexelray-sim-physics/vexelray-sim-physics-demo", SIMS, False, ""),
     "maistro": ("vexelray-maistro", EVERY_APP + ["jdk-xml"], False, ""),
     "inspector": ("vexelray-inspector", EVERY_APP[:3] + ["cinzel"] + EVERY_APP[3:] + ["jdk-xml"], False, ""),
-    "vexelray-scheduler-app": ("vexelray-scheduler", EVERY_APP, False, ""),
+    "vexelray-scheduler-app": ("vexelray-scheduler", EVERY_APP + ["jdk-xml"], False, ""),
 }
 
 # Every app records its windows to video (the title bar's camera), through ffmpeg-wrapper-record's encoder, which its
