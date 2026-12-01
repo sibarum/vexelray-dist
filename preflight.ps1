@@ -177,7 +177,9 @@ if ($stale) { $stale | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
 Step 'start'
 $dead = @()
 foreach ($a in $apps) {
-    foreach ($b in $a.App.windows.binaries | Where-Object { $_.source -like '*.exe' }) {
+    # Only the exes a person starts: the ones with shortcuts. Not a helper shipped beside one, as Rasterware's decoder
+    # worker is: it talks over the pipes its application gives it, and run alone it has nothing to say and ends.
+    foreach ($b in $a.App.windows.binaries | Where-Object { $_.source -like '*.exe' -and $_.shortcuts }) {
         $exe = Join-Path $a.Repo $b.source
         if (-not (Test-Path $exe)) { $dead += "$($a.App.id): no $exe"; continue }
         $out = Join-Path $logs "start-$($b.name).log"
