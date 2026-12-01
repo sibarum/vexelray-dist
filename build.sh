@@ -43,6 +43,10 @@ NO_TESTS=(supirvast text-editor-vexel-demo)
 # text-editor-vexel-demo needs pontif-tooling and pontif-compiler, which need nothing outside pontif-framework; the
 # rest of it needs private artifacts (sibarum.dasum.gui, sibarum.elektro.queue) that no checkout here builds.
 declare -A MODULES=([pontif-framework]=pontif-tooling,pontif-compiler)
+# Single test classes not run here, as surefire's exclude patterns, for a checkout whose other tests still run. They
+# compare a capture pixel for pixel, at tolerance zero, with a baseline recorded on the Windows host's GPU; llvmpipe
+# rounds a few colour values differently (by 3 or 4 of 255) and lays the effects capture out a little larger.
+GPU_EXACT_TESTS=(dev/vexelray/gui/harness/LookGateTest.java dev/vexelray/gui/harness/EffectSpanCaptureTest.java)
 
 dist=$(cd "$(dirname "$0")" && pwd)
 root=$(dirname "$dist")
@@ -106,6 +110,15 @@ mvn_in() {
 has_linux() { grep -q '"linux"[[:space:]]*:' "$root/$(dir_of "$1")/installer.json" 2>/dev/null; }
 # The files its linux section ships from a target-linux/ (Windows sources are under target/): at the checkout's root,
 # or in a module's (pix-gui/target-linux/pix), relative to the checkout.
+# Of those, the binaries a person starts: the ones with an appId (their windows' name, which their desktop entry matches).
+# Not a helper shipped beside one, as Rasterware's decoder worker is: it talks over the pipes its application gives it,
+# and run alone it has nothing to say and ends.
+linux_app_sources() {
+    python3 -I -c 'import json, sys
+for b in json.load(open(sys.argv[1])).get("linux", {}).get("binaries", []):
+    if "appId" in b and "target-linux/" in b.get("source", ""):
+        print(b["source"])' "$root/$(dir_of "$1")/installer.json"
+}
 linux_sources() { grep -o '"source"[[:space:]]*:[[:space:]]*"\([^"]*/\)\{0,1\}target-linux/[^"]*"' "$root/$(dir_of "$1")/installer.json" | sed 's/.*"\([^"]*target-linux\/[^"]*\)"/\1/'; }
 
 mkdir -p "$logs"
@@ -278,7 +291,7 @@ flock -n 9 || { echo "Another build.sh is running in this VM (the watcher's?); w
 if [ $build = 1 ]; then
     check_setup || exit 1
 
-    windows_test_excludes > "$excludes"
+    { windows_test_excludes; printf '%s\n' "${GPU_EXACT_TESTS[@]}"; } > "$excludes"
     if [ -n "$only" ]; then
         libs=() apps=("$only")
     else
@@ -292,6 +305,16 @@ if [ $build = 1 ]; then
                 ${MODULES[$r]:+-pl "${MODULES[$r]}" -am}; then
             echo "[$r] FAILED, see logs/linux/$r.log" >&2
             exit 1
+        fi
+        # After the codec, its decoder worker's native image, installed to Maven as the vexelray-codec-worker bin that
+        # an application's Linux build copies beside itself (Rasterware), as build.cmd does for the exe. The codec's
+        # clean install builds only the worker's jar, so without this an application would ship an older worker.
+        if [ "$r" = vexelray-codec ]; then
+            echo "[vexelray-decoder] native image"
+            if ! mvn_in "$r" "$logs/vexelray-decoder.log" -Pnative-linux install -DskipTests -pl vexelray-codec-worker; then
+                echo "[vexelray-decoder] FAILED, see logs/linux/vexelray-decoder.log" >&2
+                exit 1
+            fi
         fi
     done
 
@@ -341,8 +364,7 @@ fi
 dead=0
 for r in $([ -n "$only" ] && echo "$only" || echo "${APPS[@]}"); do
     has_linux "$r" || continue
-    for s in $(linux_sources "$r"); do
-        case "$s" in *.tar.gz|*.tgz|*.txt|*.jar) continue ;; esac
+    for s in $(linux_app_sources "$r"); do
         bin="$root/$(dir_of "$r")/$s" name=$(basename "$s")
         [ -x "$bin" ] || { echo "  $name: no executable $bin" >&2; dead=1; continue; }
         (cd "$(dirname "$bin")" && exec "$bin") > "$logs/start-$name.log" 2>&1 &
