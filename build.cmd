@@ -9,7 +9,7 @@ rem decoder-worker.ps1 checks that it does not (local-apps.ps1 and preflight.ps1
 rem Arguments, if any, are the applications to build instead of all of them, by checkout name (local-apps.ps1 passes
 rem them): build.cmd mainframe Pix. The libraries are built either way.
 setlocal
-set "APPS=mainframe text-editor-vexel-demo Pix vexplore calculator-vexel-demo vexelray-maistro vexelray-inspector vexelray-scheduler"
+set "APPS=mainframe text-editor-vexel-demo Pix vexplore calculator-vexel-demo vexelray-maistro vexelray-sim-physics-demo vexelray-inspector vexelray-scheduler"
 if not "%~1"=="" set "APPS=%*"
 set "ROOT=%~dp0.."
 set "LOGS=%~dp0logs"
@@ -41,7 +41,7 @@ if errorlevel 1 ( echo [pontif-framework] FAILED, see logs\pontif-framework.log 
 popd
 
 set FAILED=
-rem An application named by a folder of vexelray-sim-physics (the fluid's and the rigid bodies' demos) is built there;
+rem An application named by a folder of vexelray-sim-physics (its coupled demo, Physics Sim) is built there;
 rem vexelray-sim-physics' own clean install above has built and tested what they depend on.
 for %%r in (%APPS%) do (
   if exist "%ROOT%\vexelray-sim-physics\%%r\pom.xml" ( pushd "%ROOT%\vexelray-sim-physics\%%r" ) else ( pushd "%ROOT%\%%r" )
